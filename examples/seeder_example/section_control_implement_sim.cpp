@@ -174,7 +174,8 @@ bool SectionControlImplementSimulator::create_ddop(std::shared_ptr<isobus::Devic
 	retVal &= poolToPopulate->add_device_value_presentation("m^2", 0, 1.0f, 0, static_cast<std::uint16_t>(ImplementDDOPObjectIDs::AreaPresentation));
 	retVal &= poolToPopulate->add_device_value_presentation("seeds", 0, 1.0f, 0, static_cast<std::uint16_t>(ImplementDDOPObjectIDs::CountPresentation));
 	retVal &= poolToPopulate->add_device_value_presentation("minutes", 0, 1.0f, 1, static_cast<std::uint16_t>(ImplementDDOPObjectIDs::TimePresentation));
-	retVal &= poolToPopulate->add_device_value_presentation("seeds/ha", 0, 1.0f, 0, static_cast<std::uint16_t>(ImplementDDOPObjectIDs::CountPerAreaPresentation));
+	// Count per area rates are in 0.001 seeds/m2 (ISO 11783-11 DDI 11 and 12), so one unit is 10 seeds/ha
+	retVal &= poolToPopulate->add_device_value_presentation("seeds/ha", 0, 10.0f, 0, static_cast<std::uint16_t>(ImplementDDOPObjectIDs::CountPerAreaPresentation));
 
 	// Add child linkages to device elements if all objects were added OK
 	if (retVal)

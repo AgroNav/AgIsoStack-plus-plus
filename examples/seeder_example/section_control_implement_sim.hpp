@@ -146,11 +146,11 @@ public:
 	bool get_section_switch_state(std::uint8_t index) const;
 
 	/// @brief Returns the actual prescription rate currently being applied
-	/// @returns The actual rate in seeds per hectare
+	/// @returns The actual rate in 0.001 seeds/m2, the unit of DDI 12
 	std::uint32_t get_actual_rate() const;
 
 	/// @brief Returns the target prescription rate to be applied
-	/// @returns Current target rate in seeds per hectare
+	/// @returns Current target rate in 0.001 seeds/m2, the unit of DDI 11
 	std::uint32_t get_target_rate() const;
 
 	/// @brief Returns the work state desired
@@ -216,7 +216,7 @@ private:
 
 	std::vector<bool> sectionSetpointStates; ///< Stores the on/off state desired for each section (left to right)
 	std::vector<bool> sectionSwitchStates; ///< Stores the UT section switches (false = disabled, true = enabled) (left to right)
-	std::uint32_t targetRate = 12000; ///< The target rate, default of 12k seeds per hectare
+	std::uint32_t targetRate = 12000; ///< The target rate in 0.001 seeds/m2, default of 12 seeds/m2 (120k seeds per hectare)
 	bool setpointWorkState = true; ///< The overall work state desired
 	bool isAutoMode = true; ///< Stores auto vs manual mode setting
 };
