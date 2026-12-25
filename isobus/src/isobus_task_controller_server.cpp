@@ -162,6 +162,10 @@ namespace isobus
 		                                   activeClients.end(),
 		                                   [this](std::shared_ptr<ActiveClient> clientInfo) {
 			                                   constexpr std::uint32_t CLIENT_TASK_TIMEOUT_MS = 6000;
+			                                   if ((nullptr == clientInfo) || (nullptr == clientInfo->clientControlFunction))
+			                                   {
+				                                   return true;
+			                                   }
 			                                   if (SystemTiming::time_expired_ms(clientInfo->lastStatusMessageTimestamp_ms, CLIENT_TASK_TIMEOUT_MS))
 			                                   {
 				                                   LOG_WARNING("[TC Server]: Client %hhu has timed out. Removing from active client list.", clientInfo->clientControlFunction->get_address());
@@ -203,6 +207,13 @@ namespace isobus
 		{
 			const auto &rxMessage = rxMessageQueue.front();
 			auto &rxData = rxMessage.get_data();
+
+			if (nullptr == rxMessage.get_source_control_function())
+			{
+				// A sender that has not claimed its address cannot be answered or kept as a client
+				rxMessageQueue.pop_front();
+				continue;
+			}
 
 			switch (rxMessage.get_identifier().get_parameter_group_number())
 			{
