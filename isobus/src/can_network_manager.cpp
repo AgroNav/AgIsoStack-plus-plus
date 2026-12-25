@@ -606,6 +606,9 @@ namespace isobus
 					    (currentControlFunction->get_can_port() == channelIndex))
 					{
 						controlFunctionTable[channelIndex][claimedAddress] = currentControlFunction;
+						// It has just claimed, so it answered any request for address claim still being resolved.
+						// Without this it is taken offline again when that request's resolution time runs out.
+						currentControlFunction->claimedAddressSinceLastAddressClaimRequest = true;
 						LOG_DEBUG("[NM]: %s CF '%016llx' is now active at address '%d' on channel '%d'.",
 						          currentControlFunction->get_type_string().c_str(),
 						          currentControlFunction->get_NAME().get_full_name(),
