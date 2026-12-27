@@ -138,7 +138,7 @@ namespace isobus
 		return (rawName & 0x001FFFFF);
 	}
 
-	void NAME::set_identity_number(uint32_t value)
+	void NAME::set_identity_number(std::uint32_t value)
 	{
 		if (value > 0x001FFFFF)
 		{
@@ -156,6 +156,22 @@ namespace isobus
 	void NAME::set_full_name(std::uint64_t value)
 	{
 		rawName = value;
+	}
+
+	NAMEHexString::NAMEHexString(std::uint64_t rawNAME)
+	{
+		constexpr char HEX_DIGITS[] = "0123456789abcdef";
+		for (std::size_t i = NUMBER_OF_DIGITS; i > 0; i--)
+		{
+			text[i - 1] = HEX_DIGITS[rawNAME & 0x0F];
+			rawNAME >>= 4;
+		}
+		text[NUMBER_OF_DIGITS] = '\0';
+	}
+
+	const char *NAMEHexString::c_str() const
+	{
+		return text.data();
 	}
 
 } // namespace isobus

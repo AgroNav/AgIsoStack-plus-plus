@@ -1,4 +1,5 @@
-#include "isobus/hardware_integration/available_can_drivers.hpp"
+#include "../../common/can_arguments_parser.hpp"
+#include "../../common/create_can_driver.hpp"
 #include "isobus/hardware_integration/can_hardware_interface.hpp"
 #include "isobus/isobus/can_network_manager.hpp"
 #include "isobus/isobus/nmea2000_message_definitions.hpp"
@@ -11,6 +12,7 @@
 #include <iostream>
 #include <iterator>
 #include <memory>
+#include <thread>
 
 #define PI 3.141592653589793238463
 
@@ -61,7 +63,7 @@ void on_position_update(const std::shared_ptr<isobus::NMEA2000Messages::GNSSPosi
 	std::cout << "  PDOP: " << message->get_positional_dilution_of_precision() << std::endl;
 	std::cout << "  Geoidal separation: " << message->get_geoidal_separation() << " m" << std::endl;
 	std::cout << "  Number of reference stations: " << static_cast<int>(message->get_number_of_reference_stations()) << std::endl;
-	for (uint8_t i = 0; i < message->get_number_of_reference_stations(); i++)
+	for (std::uint8_t i = 0; i < message->get_number_of_reference_stations(); i++)
 	{
 		std::cout << "    Reference station " << static_cast<int>(i) << ":" << std::endl;
 		std::cout << "      Station ID: " << static_cast<int>(message->get_reference_station_id(i)) << std::endl;
@@ -94,26 +96,14 @@ void on_vessel_heading_update(const std::shared_ptr<isobus::NMEA2000Messages::Ve
 	std::cout << "  Sensor reference: " << static_cast<int>(message->get_sensor_reference()) << std::endl;
 }
 
-int main()
+int main(int argc, char **argv)
 {
 	std::signal(SIGINT, signal_handler);
+	const auto canParameters = CanParametersParser(argc, argv).parameters();
 
-	std::shared_ptr<isobus::CANHardwarePlugin> canDriver = nullptr;
-#if defined(ISOBUS_SOCKETCAN_AVAILABLE)
-	canDriver = std::make_shared<isobus::SocketCANInterface>("vcan0");
-#elif defined(ISOBUS_WINDOWSPCANBASIC_AVAILABLE)
-	canDriver = std::make_shared<isobus::PCANBasicWindowsPlugin>(PCAN_USBBUS1);
-#elif defined(ISOBUS_WINDOWSINNOMAKERUSB2CAN_AVAILABLE)
-	canDriver = std::make_shared<isobus::InnoMakerUSB2CANWindowsPlugin>(0); // CAN0
-#elif defined(ISOBUS_MACCANPCAN_AVAILABLE)
-	canDriver = std::make_shared<isobus::MacCANPCANPlugin>(PCAN_USBBUS1);
-#elif defined(ISOBUS_SYS_TEC_AVAILABLE)
-	canDriver = std::make_shared<isobus::SysTecWindowsPlugin>();
-#endif
+	auto canDriver = CANDriverFactory::create(canParameters.interface, canParameters.driver);
 	if (nullptr == canDriver)
 	{
-		std::cout << "Unable to find a CAN driver. Please make sure you have one of the above drivers installed with the library." << std::endl;
-		std::cout << "If you want to use a different driver, please add it to the list above." << std::endl;
 		return -1;
 	}
 

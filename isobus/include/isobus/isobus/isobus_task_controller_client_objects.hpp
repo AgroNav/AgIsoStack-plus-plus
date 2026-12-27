@@ -9,6 +9,8 @@
 #ifndef ISOBUS_TASK_CONTROLLER_CLIENT_OBJECTS_HPP
 #define ISOBUS_TASK_CONTROLLER_CLIENT_OBJECTS_HPP
 
+#include "isobus/utility/data_span.hpp"
+
 #include <array>
 #include <cstdint>
 #include <string>
@@ -22,11 +24,11 @@ namespace isobus
 		/// @brief Enumerates the different kinds of DDOP objects
 		enum class ObjectTypes
 		{
-			Device, ///< The root object. Each device shall have one single Device
-			DeviceElement, ///< Subcomponent of a device. Has multiple sub-types
-			DeviceProcessData, ///< Contains a single process data variable definition
-			DeviceProperty, ///< A device property element
-			DeviceValuePresentation ///< Contains the presentation information to display the value of a DeviceProcessData or DeviceProperty object
+			Device, ///< The root object. Each device shall have one single Device (DVC)
+			DeviceElement, ///< Subcomponent of a device. Has multiple sub-types (DET)
+			DeviceProcessData, ///< Contains a single process data variable definition (DPD)
+			DeviceProperty, ///< A device property element (DPT)
+			DeviceValuePresentation ///< Contains the presentation information to display the value of a DeviceProcessData or DeviceProperty object (DVP)
 		};
 
 		/// @brief A base class for a Task Controller Object
@@ -93,7 +95,7 @@ namespace isobus
 			/// @param[in] deviceSoftwareVersion Software version indicating text (UTF-8)
 			/// @param[in] deviceSerialNumber Device and manufacturer-specific serial number of the Device (UTF-8)
 			/// @param[in] deviceStructureLabel This label allows the device to identify the current version of the device descriptor object pool (byte array /ascii)
-			/// @param[in] deviceLocalizationLabel Defined by the language command PGN (ascii / byte array)
+			/// @param[in] deviceLocalizationLabel Defined by the language command PGN (ascii / byte array). Byte 7 is reserved and always stored as 0xFF
 			/// @param[in] deviceExtendedStructureLabel Continuation of the Label given by Device to identify the Device descriptor Structure (byte array)
 			/// @param[in] clientIsoNAME NAME of client device as defined in ISO 11783-5
 			/// @param[in] shouldUseExtendedStructureLabel If the device should include the extended structure label during binary serialization
@@ -150,6 +152,7 @@ namespace isobus
 			std::array<std::uint8_t, 7> get_localization_label() const;
 
 			/// @brief Changes the localization label to a new value
+			/// @details Byte 7 is reserved and always stored as 0xFF.
 			/// @param[in] label The new label to set
 			void set_localization_label(std::array<std::uint8_t, 7> label);
 
@@ -262,6 +265,10 @@ namespace isobus
 			/// @returns The type of the element object
 			Type get_type() const;
 
+			/// @brief Updates the element object type
+			/// @param[in] elementObjectType The element object tpye to set for this element
+			void set_type(Type elementObjectType);
+
 			/// @brief This function can be called to add an object as a child of this object.
 			/// @note You should only add Device or Device Element objects as children of this object
 			/// @param[in] childID The object ID of the child to reference from this object
@@ -271,6 +278,10 @@ namespace isobus
 			/// @param[in] childID An object ID associated to a child object to remove.
 			/// @returns true if the child object ID was found and removed, otherwise false
 			bool remove_reference_to_child_object(std::uint16_t childID);
+
+			/// @brief Returns a span of the child objects added with `add_reference_to_child_object`.
+			/// @returns A span of the child object IDs
+			DataSpan<const std::uint16_t> get_child_object_ids() const;
 
 			/// @brief Returns the number of child objects added with `add_reference_to_child_object`.
 			/// @note The maximum number of child objects is technically 65535 because the serialized
@@ -368,6 +379,11 @@ namespace isobus
 			/// @param[in] properties The new properties bitfield to set
 			void set_properties_bitfield(std::uint8_t properties);
 
+			/// @brief Tests whether a property is set in the properties bitfield
+			/// @param property The property to test for
+			/// @returns `true` if the property is set, otherwise `false`
+			bool has_property(DeviceProcessDataObject::PropertiesBit property);
+
 			/// @brief Returns the object's available trigger methods
 			/// @returns The available trigger methods bitfield for this object
 			std::uint8_t get_trigger_methods_bitfield() const;
@@ -375,6 +391,11 @@ namespace isobus
 			/// @brief Updates the object's available trigger methods bitfield to a new value
 			/// @param[in] methods The new trigger methods bitfield to set
 			void set_trigger_methods_bitfield(std::uint8_t methods);
+
+			/// @brief Tests whether a trigger method is set in the trigger methods bitfield
+			/// @param method The trigger method to test for
+			/// @returns `true` if the trigger method is set, otherwise `false`
+			bool has_trigger_method(DeviceProcessDataObject::AvailableTriggerMethods method);
 
 		private:
 			static const std::string tableID; ///< XML element namespace for DeviceProcessData.

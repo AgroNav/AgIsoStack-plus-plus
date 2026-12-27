@@ -64,6 +64,7 @@ namespace isobus
 		  NAME(clientIsoNAME),
 		  useExtendedStructureLabel(shouldUseExtendedStructureLabel)
 		{
+			localizationLabel[6] = 0xFF;
 		}
 
 		std::string DeviceObject::get_table_id() const
@@ -186,6 +187,7 @@ namespace isobus
 		void DeviceObject::set_localization_label(std::array<std::uint8_t, 7> label)
 		{
 			localizationLabel = label;
+			localizationLabel[6] = 0xFF;
 		}
 
 		std::vector<std::uint8_t> DeviceObject::get_extended_structure_label() const
@@ -301,6 +303,11 @@ namespace isobus
 			return elementType;
 		}
 
+		void DeviceElementObject::set_type(Type elementObjectType)
+		{
+			elementType = elementObjectType;
+		}
+
 		void DeviceElementObject::add_reference_to_child_object(std::uint16_t childID)
 		{
 			referenceList.push_back(childID);
@@ -317,6 +324,11 @@ namespace isobus
 				referenceList.erase(result);
 			}
 			return retVal;
+		}
+
+		DataSpan<const std::uint16_t> DeviceElementObject::get_child_object_ids() const
+		{
+			return DataSpan<const std::uint16_t>(referenceList.data(), referenceList.size());
 		}
 
 		std::uint16_t DeviceElementObject::get_number_child_objects() const
@@ -416,6 +428,11 @@ namespace isobus
 			propertiesBitfield = properties;
 		}
 
+		bool DeviceProcessDataObject::has_property(DeviceProcessDataObject::PropertiesBit property)
+		{
+			return (0 != (propertiesBitfield & static_cast<std::uint8_t>(property)));
+		}
+
 		std::uint8_t DeviceProcessDataObject::get_trigger_methods_bitfield() const
 		{
 			return triggerMethodsBitfield;
@@ -424,6 +441,11 @@ namespace isobus
 		void DeviceProcessDataObject::set_trigger_methods_bitfield(std::uint8_t methods)
 		{
 			triggerMethodsBitfield = methods;
+		}
+
+		bool DeviceProcessDataObject::has_trigger_method(DeviceProcessDataObject::AvailableTriggerMethods method)
+		{
+			return (0 != (triggerMethodsBitfield & static_cast<std::uint8_t>(method)));
 		}
 
 		const std::string DevicePropertyObject::tableID = "DPT";
