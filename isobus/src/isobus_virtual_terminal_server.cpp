@@ -1524,6 +1524,7 @@ namespace isobus
 										{
 											if (newPriority <= static_cast<std::uint8_t>(AlarmMaskPriority::Low))
 											{
+												std::static_pointer_cast<AlarmMask>(targetObject)->set_mask_priority(static_cast<AlarmMask::Priority>(newPriority));
 												parentServer->send_change_priority_response(objectID, 0, newPriority, message.get_source_control_function());
 												LOG_DEBUG("[VT Server]: Client %u change priority command: New Priority %u", cf->get_control_function()->get_address(), newPriority);
 												parentServer->process_macro(targetObject, EventID::OnChangePriority, VirtualTerminalObjectType::AlarmMask, cf);
