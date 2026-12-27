@@ -152,6 +152,10 @@ namespace isobus
 			/// @returns `true` if the frame was transmitted, otherwise `false`
 			bool transmit_can_frame(const CANMessageFrame &frame) const;
 
+			/// @brief Tells if update() has to read this channel's driver, as no receive thread does
+			/// @returns `true` if the driver is to be read by update(), otherwise `false`
+			bool get_is_read_by_update() const;
+
 			/// @brief Receives a frame from the hardware and adds it to the receive queue
 			/// @returns `true` if a frame was received, otherwise `false`
 			bool receive_can_frame();

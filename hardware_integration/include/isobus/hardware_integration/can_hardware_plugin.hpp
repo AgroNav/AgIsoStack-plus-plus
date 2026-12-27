@@ -76,6 +76,16 @@ namespace isobus
 		/// @returns `true` if the frame was written, otherwise `false`
 		virtual bool write_frame(const isobus::CANMessageFrame &canFrame) = 0;
 
+		/// @brief Returns if the stack should read this driver on a receive thread of its own
+		/// @details Only matters when threads are enabled. Return `false` for a driver whose `read_frame` returns
+		/// straight away when there is no frame, as the receive thread would then spin. Such a driver is read by
+		/// CANHardwareInterface::update() instead, on the thread that calls it, as if threads were disabled.
+		/// @returns `true` to be read on a receive thread, `false` to be read by CANHardwareInterface::update()
+		virtual bool get_uses_receive_thread() const
+		{
+			return true;
+		}
+
 		/// @brief Returns why the driver last failed, in a format which is suitable to be displayed to the user
 		/// @returns A description of the last failure, or an empty string if there is none
 		/// @details The default implementation always returns an empty string, for drivers which don't report failure reasons

@@ -259,6 +259,84 @@ private:
 	std::atomic_bool isOpen = { false };
 };
 
+/// @brief A driver whose read_frame() never waits, so it asks to be read by update(). Notes which threads read it.
+class PolledPlugin : public CANHardwarePlugin
+{
+public:
+	std::string get_name() const override
+	{
+		return "Polled";
+	}
+	bool get_is_valid() const override
+	{
+		return isOpen;
+	}
+	void close() override
+	{
+		isOpen = false;
+	}
+	void open() override
+	{
+		isOpen = true;
+	}
+	bool get_uses_receive_thread() const override
+	{
+		return false;
+	}
+	bool read_frame(CANMessageFrame &frame) override
+	{
+		reads++;
+		if (std::this_thread::get_id() != reader)
+		{
+			readElsewhere = true;
+		}
+		if (0 == framesLeft)
+		{
+			return false;
+		}
+		framesLeft--;
+		frame = {};
+		frame.identifier = 0x613;
+		frame.dataLength = 1;
+		return true;
+	}
+	bool write_frame(const CANMessageFrame &) override
+	{
+		return true;
+	}
+
+	const std::thread::id reader = std::this_thread::get_id(); ///< The only thread that may read
+	std::atomic_size_t reads = { 0 };
+	std::atomic_size_t framesLeft = { 0 };
+	std::atomic_bool readElsewhere = { false };
+
+private:
+	std::atomic_bool isOpen = { false };
+};
+
+TEST(HARDWARE_INTERFACE_TESTS, PolledDriverIsReadByUpdateOnly)
+{
+	auto device = std::make_shared<PolledPlugin>();
+	device->framesLeft = 3;
+	CANHardwareInterface::set_number_of_can_channels(1);
+	CANHardwareInterface::assign_can_channel_frame_handler(0, device);
+	CANHardwareInterface::start(false);
+
+	std::size_t framesReceived = 0;
+	CANHardwareInterface::get_can_frame_received_event_dispatcher().add_listener([&framesReceived](const CANMessageFrame &) { framesReceived++; });
+
+	// A receive thread would have read it by now
+	std::this_thread::sleep_for(std::chrono::milliseconds(50));
+	EXPECT_EQ(0, device->reads);
+
+	CANHardwareInterface::update();
+	EXPECT_EQ(3, framesReceived);
+	EXPECT_FALSE(device->readElsewhere);
+
+	CANHardwareInterface::stop();
+	CANHardwareInterface::set_number_of_can_channels(0);
+}
+
 TEST(HARDWARE_INTERFACE_TESTS, UpdateReturnsWhileTheDriverKeepsReceiving)
 {
 	static constexpr std::size_t QUEUE_CAPACITY = 40;

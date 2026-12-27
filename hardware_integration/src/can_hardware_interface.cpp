@@ -62,7 +62,10 @@ namespace isobus
 			if (frameHandler->get_is_valid())
 			{
 #if !defined CAN_STACK_DISABLE_THREADS && !defined ARDUINO
-				start_threads();
+				if (frameHandler->get_uses_receive_thread())
+				{
+					start_threads();
+				}
 #endif
 				retVal = true;
 			}
@@ -92,6 +95,15 @@ namespace isobus
 			return true;
 		}
 		return false;
+	}
+
+	bool CANHardwareInterface::CANHardware::get_is_read_by_update() const
+	{
+#if !defined CAN_STACK_DISABLE_THREADS && !defined ARDUINO
+		return (nullptr != frameHandler) && (!frameHandler->get_uses_receive_thread());
+#else
+		return true;
+#endif
 	}
 
 	bool CANHardwareInterface::CANHardware::receive_can_frame()
@@ -442,27 +454,28 @@ namespace isobus
 			// Stage 1 - Receiving messages from hardware
 			for (std::uint8_t i = 0; i < numberOfChannels; i++)
 			{
-#if defined CAN_STACK_DISABLE_THREADS || defined ARDUINO
-				// Without threads, poll the driver here. Take every frame it holds, so a burst
+				// Without a receive thread, poll the driver here. Take every frame it holds, so a burst
 				// doesn't overflow its receive buffers, but at most one queue's worth and one
 				// update interval, since some drivers wait for the next frame.
-				if (i < hardwareChannels.size())
 				{
-					const std::uint32_t receiveStart = SystemTiming::get_timestamp_ms();
-					std::size_t framesReceived = 0;
-
-					while ((framesReceived < hardwareChannels[i]->maxFramesReceivedPerUpdate) &&
-					       hardwareChannels[i]->receive_can_frame())
+					LOCK_GUARD(Mutex, hardwareChannelsMutex);
+					if ((i < hardwareChannels.size()) && hardwareChannels[i]->get_is_read_by_update())
 					{
-						framesReceived++;
+						const std::uint32_t receiveStart = SystemTiming::get_timestamp_ms();
+						std::size_t framesReceived = 0;
 
-						if (SystemTiming::time_expired_ms(receiveStart, periodicUpdateInterval))
+						while ((framesReceived < hardwareChannels[i]->maxFramesReceivedPerUpdate) &&
+						       hardwareChannels[i]->receive_can_frame())
 						{
-							break;
+							framesReceived++;
+
+							if (SystemTiming::time_expired_ms(receiveStart, periodicUpdateInterval))
+							{
+								break;
+							}
 						}
 					}
 				}
-#endif
 
 				// Hand on at most one queue's worth per update, so a driver that keeps the queue
 				// filled can't hold off the stack update and the transmit stage
