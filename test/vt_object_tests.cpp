@@ -3931,6 +3931,24 @@ TEST(VIRTUAL_TERMINAL_OBJECT_TESTS, OutputGraphicAttributeIDsMatchAnnexB)
 	EXPECT_EQ(arched.get_target_value(), 30);
 }
 
+TEST(VIRTUAL_TERMINAL_OBJECT_TESTS, ScaledGraphicJustificationIsReadPerAxis)
+{
+	ScaledGraphicObject scaled;
+	ScaledGraphicObject::VerticalJustification vertical;
+	ScaledGraphicObject::HorizontalJustification horizontal;
+
+	// Bits 3-4 are the horizontal justification, bits 5-6 the vertical one
+	scaled.set_scale_type(0x08);
+	scaled.get_justification(vertical, horizontal);
+	EXPECT_EQ(ScaledGraphicObject::HorizontalJustification::PositionMiddle, horizontal);
+	EXPECT_EQ(ScaledGraphicObject::VerticalJustification::PositionTop, vertical);
+
+	scaled.set_scale_type(0x44);
+	scaled.get_justification(vertical, horizontal);
+	EXPECT_EQ(ScaledGraphicObject::HorizontalJustification::PositionLeft, horizontal);
+	EXPECT_EQ(ScaledGraphicObject::VerticalJustification::PositionBottom, vertical);
+}
+
 TEST(VIRTUAL_TERMINAL_OBJECT_TESTS, ScaledGraphicAttributeIDsMatchAnnexB)
 {
 	std::map<std::uint16_t, std::shared_ptr<VTObject>> objects;
