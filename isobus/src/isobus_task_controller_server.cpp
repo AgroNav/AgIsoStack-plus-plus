@@ -385,6 +385,9 @@ namespace isobus
 										{
 											if (nullptr != get_active_client(rxMessage.get_source_control_function()))
 											{
+												// A client starts its connection with this, so an upload it broke off is not continued
+												get_active_client(rxMessage.get_source_control_function())->numberOfObjectPoolSegments = 0;
+
 												std::vector<std::uint8_t> structureLabel;
 												std::vector<std::uint8_t> extendedStructureLabel;
 
@@ -489,6 +492,7 @@ namespace isobus
 												if (store_device_descriptor_object_pool(rxMessage.get_source_control_function(), objectPool, 0 != get_active_client(rxMessage.get_source_control_function())->numberOfObjectPoolSegments))
 												{
 													LOG_INFO("[TC Server]: Stored DDOP segment for client %hhu", rxMessage.get_source_control_function()->get_address());
+													get_active_client(rxMessage.get_source_control_function())->numberOfObjectPoolSegments++;
 													send_object_pool_transfer_response(rxMessage.get_source_control_function(), 0, static_cast<std::uint32_t>(objectPool.size())); // No error, transfer OK
 												}
 												else
@@ -518,6 +522,9 @@ namespace isobus
 												ObjectPoolErrorCodes errorCode = ObjectPoolErrorCodes::NoErrors;
 												std::uint16_t faultingParentObject = 0;
 												std::uint16_t faultingObject = 0;
+
+												// The pool is complete, or given up: what is transferred next is another one
+												get_active_client(rxMessage.get_source_control_function())->numberOfObjectPoolSegments = 0;
 
 												if (ACTIVATE == rxData[1])
 												{
@@ -574,6 +581,7 @@ namespace isobus
 												if (delete_device_descriptor_object_pool(rxMessage.get_source_control_function(), errorCode))
 												{
 													LOG_INFO("[TC Server]: Deleted object pool for client %hhu", rxMessage.get_source_control_function()->get_address());
+													get_active_client(rxMessage.get_source_control_function())->numberOfObjectPoolSegments = 0;
 													send_delete_object_pool_response(rxMessage.get_source_control_function(), true, static_cast<std::uint8_t>(ObjectPoolDeletionErrors::ErrorDetailsNotAvailable));
 												}
 												else

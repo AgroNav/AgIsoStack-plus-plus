@@ -263,8 +263,9 @@ public:
 		return true;
 	}
 
-	bool store_device_descriptor_object_pool(std::shared_ptr<ControlFunction>, const std::vector<std::uint8_t> &, bool) override
+	bool store_device_descriptor_object_pool(std::shared_ptr<ControlFunction>, const std::vector<std::uint8_t> &, bool appendToPool) override
 	{
+		storedSegmentsWereAppended.push_back(appendToPool);
 		return true;
 	}
 
@@ -295,6 +296,7 @@ public:
 		return activeClients.size();
 	}
 
+	std::vector<bool> storedSegmentsWereAppended;
 	std::vector<std::uint8_t> testStructureLabel;
 	std::array<std::uint8_t, 7> testLocalizationLabel = { 0 };
 	std::uint8_t identifyTC = 0xFF;
@@ -1449,6 +1451,76 @@ TEST_F(TaskControllerServerTest, ClientVersionRequestedOnlyAfterClientAsks)
 	EXPECT_EQ(0x14CB9796, testFrame.identifier);
 	EXPECT_EQ(0x11, testFrame.data[0]);
 	EXPECT_FALSE(readFrameFilterStatus(testPlugin, testFrame, time_source));
+
+	CANHardwareInterface::stop();
+}
+
+TEST_F(TaskControllerServerTest, ObjectPoolInSeveralTransfers)
+{
+	VirtualCANPlugin testPlugin;
+	testPlugin.open();
+
+	CANHardwareInterface::set_number_of_can_channels(1);
+	CANHardwareInterface::assign_can_channel_frame_handler(0, std::make_shared<VirtualCANPlugin>());
+	CANHardwareInterface::start(false);
+
+	auto internalECU = test_helpers::claim_internal_control_function(0x9A, 0, time_source);
+	auto partnerClient = test_helpers::force_claim_partnered_control_function(0x9B, 0);
+
+	DerivedTcServer server(internalECU,
+	                       4,
+	                       255,
+	                       16,
+	                       TaskControllerOptions()
+	                         .with_documentation()
+	                         .with_implement_section_control());
+	server.initialize();
+
+	CANNetworkManager::CANNetwork.process_receive_can_message_frame(test_helpers::create_message_frame_broadcast(6, 0xFE0D, partnerClient, { 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }));
+	CANNetworkManager::CANNetwork.update();
+	server.update();
+
+	auto send = [&](const std::vector<std::uint8_t> &data) {
+		CANMessage message(CANMessage::Type::Receive, CANIdentifier(test_helpers::create_ext_can_id(5, 0xCB00, internalECU, partnerClient)), data, partnerClient, internalECU, 0);
+		server.test_receive_message(message, &server);
+		server.update();
+	};
+	const std::vector<std::uint8_t> requestStructureLabel = { 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+	const std::vector<std::uint8_t> segment = { 0x61, 0x44, 0x56, 0x43, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+	const std::vector<std::uint8_t> activate = { 0x81, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+	const std::vector<std::uint8_t> deactivate = { 0x81, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+	const std::vector<std::uint8_t> deletePool = { 0xA1, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+
+	// Every transfer after the first belongs to the same pool
+	send(requestStructureLabel);
+	send(segment);
+	send(segment);
+	send(segment);
+	EXPECT_EQ(std::vector<bool>({ false, true, true }), server.storedSegmentsWereAppended);
+
+	// What comes after an activation is another pool, and so is what comes after a deactivation
+	server.storedSegmentsWereAppended.clear();
+	send(activate);
+	send(segment);
+	send(segment);
+	send(deactivate);
+	send(segment);
+	EXPECT_EQ(std::vector<bool>({ false, true, false }), server.storedSegmentsWereAppended);
+
+	// A pool that was refused is not added to either
+	server.storedSegmentsWereAppended.clear();
+	server.failActivations = true;
+	send(activate);
+	send(segment);
+	EXPECT_EQ(std::vector<bool>({ false }), server.storedSegmentsWereAppended);
+
+	// An upload that was broken off is not continued by the next connection, nor after deleting the pool
+	server.storedSegmentsWereAppended.clear();
+	send(requestStructureLabel);
+	send(segment);
+	send(deletePool);
+	send(segment);
+	EXPECT_EQ(std::vector<bool>({ false, false }), server.storedSegmentsWereAppended);
 
 	CANHardwareInterface::stop();
 }
