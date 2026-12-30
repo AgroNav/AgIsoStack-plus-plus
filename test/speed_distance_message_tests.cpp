@@ -659,6 +659,56 @@ TEST_F(SpeedMessageTest, SpeedMessageIsSentOnAFixedGrid)
 	EXPECT_TRUE(sent_after_ms(10));
 }
 
+TEST_F(SpeedMessageTest, SpeedAndDistanceNotAvailableAreSentAsSuch)
+{
+	VirtualCANPlugin testPlugin;
+	testPlugin.open();
+
+	CANHardwareInterface::set_number_of_can_channels(1);
+	CANHardwareInterface::assign_can_channel_frame_handler(0, std::make_shared<VirtualCANPlugin>());
+	CANHardwareInterface::start(false);
+
+	auto testECU = test_helpers::claim_internal_control_function(0x47, 0, time_source);
+	testPlugin.clear_queue();
+	TestSpeedInterface interfaceUnderTest(testECU, true, true, true, false);
+	interfaceUnderTest.initialize();
+
+	const auto expect_speed_and_distance = [&testPlugin](std::uint16_t speed, std::uint32_t distance) {
+		CANMessageFrame frame = {};
+		ASSERT_TRUE(testPlugin.read_frame(frame, 100));
+		EXPECT_EQ(speed, frame.data[0] | (frame.data[1] << 8));
+		EXPECT_EQ(distance,
+		          static_cast<std::uint32_t>(frame.data[2]) |
+		            (static_cast<std::uint32_t>(frame.data[3]) << 8) |
+		            (static_cast<std::uint32_t>(frame.data[4]) << 16) |
+		            (static_cast<std::uint32_t>(frame.data[5]) << 24));
+	};
+
+	const auto send_all_and_expect = [&](std::uint16_t speed, std::uint32_t distance) {
+		interfaceUnderTest.groundBasedSpeedTransmitData.set_machine_speed(speed);
+		interfaceUnderTest.groundBasedSpeedTransmitData.set_machine_distance(distance);
+		interfaceUnderTest.wheelBasedSpeedTransmitData.set_machine_speed(speed);
+		interfaceUnderTest.wheelBasedSpeedTransmitData.set_machine_distance(distance);
+		interfaceUnderTest.machineSelectedSpeedTransmitData.set_machine_speed(speed);
+		interfaceUnderTest.machineSelectedSpeedTransmitData.set_machine_distance(distance);
+
+		ASSERT_TRUE(interfaceUnderTest.test_wrapper_send_ground_based_speed());
+		CANHardwareInterface::update();
+		expect_speed_and_distance(speed, distance);
+		ASSERT_TRUE(interfaceUnderTest.test_wrapper_send_wheel_based_speed());
+		CANHardwareInterface::update();
+		expect_speed_and_distance(speed, distance);
+		ASSERT_TRUE(interfaceUnderTest.test_wrapper_send_machine_selected_speed());
+		CANHardwareInterface::update();
+		expect_speed_and_distance(speed, distance);
+	};
+
+	send_all_and_expect(2778, 123456);
+	send_all_and_expect(0xFFFF, 0xFFFFFFFF); // Not available
+	send_all_and_expect(0xFE00, 0xFE000000); // Error
+	EXPECT_EQ(0, interfaceUnderTest.groundBasedSpeedTransmitData.get_machine_speed()); // The getters keep telling 0
+}
+
 #if !defined CAN_STACK_DISABLE_THREADS && !defined ARDUINO
 TEST_F(SpeedMessageTest, ReceiveThreadDoesNotRaceUpdate)
 {

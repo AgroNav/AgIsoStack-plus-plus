@@ -91,6 +91,12 @@ namespace isobus
 		/// @returns The current machine selected speed in mm/s
 		std::uint16_t get_machine_speed() const;
 
+		/// @brief Returns the speed as it goes on the bus, with the values for "error" and "not available" kept
+		std::uint16_t get_encoded_machine_speed() const { return machineSelectedSpeed_mm_per_sec; }
+
+		/// @brief Returns the distance as it goes on the bus, with the values for "error" and "not available" kept
+		std::uint32_t get_encoded_machine_distance() const { return machineSelectedSpeedDistance_mm; }
+
 		/// @brief Sets the machine selected speed.
 		/// @param speed The machine selected speed in mm/s
 		/// @return True if the set value was different from the stored value otherwise false

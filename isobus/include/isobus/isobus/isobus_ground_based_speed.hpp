@@ -44,6 +44,12 @@ namespace isobus
 		/// @return The actual ground speed of a machine, measured by a sensor such as that is not susceptible to wheel slip in mm/s
 		std::uint16_t get_machine_speed() const;
 
+		/// @brief Returns the speed as it goes on the bus, with the values for "error" and "not available" kept
+		std::uint16_t get_encoded_machine_speed() const { return groundBasedMachineSpeed_mm_per_sec; }
+
+		/// @brief Returns the distance as it goes on the bus, with the values for "error" and "not available" kept
+		std::uint32_t get_encoded_machine_distance() const { return groundBasedMachineDistance_mm; }
+
 		/// @brief Sets the actual ground speed of a machine, measured by a sensor such as that is not susceptible to wheel slip in mm/s
 		/// @note This speed is usually provided by radar.
 		/// @param speed The actual ground speed of a machine, measured by a sensor such as that is not susceptible to wheel slip in mm/s

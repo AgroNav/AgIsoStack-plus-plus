@@ -64,6 +64,12 @@ namespace isobus
 		/// @returns The value of the speed of a machine as calculated from the measured wheel or tail-shaft speed.
 		std::uint16_t get_machine_speed() const;
 
+		/// @brief Returns the speed as it goes on the bus, with the values for "error" and "not available" kept
+		std::uint16_t get_encoded_machine_speed() const { return wheelBasedMachineSpeed_mm_per_sec; }
+
+		/// @brief Returns the distance as it goes on the bus, with the values for "error" and "not available" kept
+		std::uint32_t get_encoded_machine_distance() const { return wheelBasedMachineDistance_mm; }
+
 		/// @brief Sets the value of the speed of a machine as calculated from the measured wheel or tail-shaft speed.
 		/// @param speed The value of the speed of a machine as calculated from the measured wheel or tail-shaft speed.
 		/// @return True if the set value was different from the stored value otherwise false

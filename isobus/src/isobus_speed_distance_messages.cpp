@@ -441,12 +441,12 @@ namespace isobus
 
 		if (nullptr != machineSelectedSpeedTransmitData.get_sender_control_function())
 		{
-			std::array<std::uint8_t, CAN_DATA_LENGTH> buffer = { static_cast<std::uint8_t>(machineSelectedSpeedTransmitData.get_machine_speed() & 0xFF),
-				                                                   static_cast<std::uint8_t>((machineSelectedSpeedTransmitData.get_machine_speed() >> 8) & 0xFF),
-				                                                   static_cast<std::uint8_t>(machineSelectedSpeedTransmitData.get_machine_distance() & 0xFF),
-				                                                   static_cast<std::uint8_t>((machineSelectedSpeedTransmitData.get_machine_distance() >> 8) & 0xFF),
-				                                                   static_cast<std::uint8_t>((machineSelectedSpeedTransmitData.get_machine_distance() >> 16) & 0xFF),
-				                                                   static_cast<std::uint8_t>((machineSelectedSpeedTransmitData.get_machine_distance() >> 24) & 0xFF),
+			std::array<std::uint8_t, CAN_DATA_LENGTH> buffer = { static_cast<std::uint8_t>(machineSelectedSpeedTransmitData.get_encoded_machine_speed() & 0xFF),
+				                                                   static_cast<std::uint8_t>((machineSelectedSpeedTransmitData.get_encoded_machine_speed() >> 8) & 0xFF),
+				                                                   static_cast<std::uint8_t>(machineSelectedSpeedTransmitData.get_encoded_machine_distance() & 0xFF),
+				                                                   static_cast<std::uint8_t>((machineSelectedSpeedTransmitData.get_encoded_machine_distance() >> 8) & 0xFF),
+				                                                   static_cast<std::uint8_t>((machineSelectedSpeedTransmitData.get_encoded_machine_distance() >> 16) & 0xFF),
+				                                                   static_cast<std::uint8_t>((machineSelectedSpeedTransmitData.get_encoded_machine_distance() >> 24) & 0xFF),
 				                                                   static_cast<std::uint8_t>(0xC0 | static_cast<std::uint8_t>(machineSelectedSpeedTransmitData.get_exit_reason_code() & 0x7F)), // 0xC0 sets reserved bits to 1s
 				                                                   static_cast<std::uint8_t>(static_cast<std::uint8_t>(machineSelectedSpeedTransmitData.get_machine_direction_of_travel()) |
 				                                                                             (static_cast<std::uint8_t>(machineSelectedSpeedTransmitData.get_speed_source()) << 2) |
@@ -469,12 +469,12 @@ namespace isobus
 
 		if (nullptr != wheelBasedSpeedTransmitData.get_sender_control_function())
 		{
-			std::array<std::uint8_t, CAN_DATA_LENGTH> buffer = { static_cast<std::uint8_t>(wheelBasedSpeedTransmitData.get_machine_speed() & 0xFF),
-				                                                   static_cast<std::uint8_t>((wheelBasedSpeedTransmitData.get_machine_speed() >> 8) & 0xFF),
-				                                                   static_cast<std::uint8_t>(wheelBasedSpeedTransmitData.get_machine_distance() & 0xFF),
-				                                                   static_cast<std::uint8_t>((wheelBasedSpeedTransmitData.get_machine_distance() >> 8) & 0xFF),
-				                                                   static_cast<std::uint8_t>((wheelBasedSpeedTransmitData.get_machine_distance() >> 16) & 0xFF),
-				                                                   static_cast<std::uint8_t>((wheelBasedSpeedTransmitData.get_machine_distance() >> 24) & 0xFF),
+			std::array<std::uint8_t, CAN_DATA_LENGTH> buffer = { static_cast<std::uint8_t>(wheelBasedSpeedTransmitData.get_encoded_machine_speed() & 0xFF),
+				                                                   static_cast<std::uint8_t>((wheelBasedSpeedTransmitData.get_encoded_machine_speed() >> 8) & 0xFF),
+				                                                   static_cast<std::uint8_t>(wheelBasedSpeedTransmitData.get_encoded_machine_distance() & 0xFF),
+				                                                   static_cast<std::uint8_t>((wheelBasedSpeedTransmitData.get_encoded_machine_distance() >> 8) & 0xFF),
+				                                                   static_cast<std::uint8_t>((wheelBasedSpeedTransmitData.get_encoded_machine_distance() >> 16) & 0xFF),
+				                                                   static_cast<std::uint8_t>((wheelBasedSpeedTransmitData.get_encoded_machine_distance() >> 24) & 0xFF),
 				                                                   wheelBasedSpeedTransmitData.get_maximum_time_of_tractor_power(),
 				                                                   static_cast<std::uint8_t>(static_cast<std::uint8_t>(wheelBasedSpeedTransmitData.get_machine_direction_of_travel()) |
 				                                                                             (static_cast<std::uint8_t>(wheelBasedSpeedTransmitData.get_key_switch_state()) << 2) |
@@ -496,12 +496,12 @@ namespace isobus
 
 		if (nullptr != groundBasedSpeedTransmitData.get_sender_control_function())
 		{
-			std::array<std::uint8_t, CAN_DATA_LENGTH> buffer = { static_cast<std::uint8_t>(groundBasedSpeedTransmitData.get_machine_speed() & 0xFF),
-				                                                   static_cast<std::uint8_t>((groundBasedSpeedTransmitData.get_machine_speed() >> 8) & 0xFF),
-				                                                   static_cast<std::uint8_t>(groundBasedSpeedTransmitData.get_machine_distance() & 0xFF),
-				                                                   static_cast<std::uint8_t>((groundBasedSpeedTransmitData.get_machine_distance() >> 8) & 0xFF),
-				                                                   static_cast<std::uint8_t>((groundBasedSpeedTransmitData.get_machine_distance() >> 16) & 0xFF),
-				                                                   static_cast<std::uint8_t>((groundBasedSpeedTransmitData.get_machine_distance() >> 24) & 0xFF),
+			std::array<std::uint8_t, CAN_DATA_LENGTH> buffer = { static_cast<std::uint8_t>(groundBasedSpeedTransmitData.get_encoded_machine_speed() & 0xFF),
+				                                                   static_cast<std::uint8_t>((groundBasedSpeedTransmitData.get_encoded_machine_speed() >> 8) & 0xFF),
+				                                                   static_cast<std::uint8_t>(groundBasedSpeedTransmitData.get_encoded_machine_distance() & 0xFF),
+				                                                   static_cast<std::uint8_t>((groundBasedSpeedTransmitData.get_encoded_machine_distance() >> 8) & 0xFF),
+				                                                   static_cast<std::uint8_t>((groundBasedSpeedTransmitData.get_encoded_machine_distance() >> 16) & 0xFF),
+				                                                   static_cast<std::uint8_t>((groundBasedSpeedTransmitData.get_encoded_machine_distance() >> 24) & 0xFF),
 				                                                   0xFF, // Reserved
 				                                                   static_cast<std::uint8_t>(0xFC | static_cast<std::uint8_t>(groundBasedSpeedTransmitData.get_machine_direction_of_travel())) }; // 0xFC sets reserved bits to 1s
 			retVal = CANNetworkManager::CANNetwork.send_can_message(static_cast<std::uint32_t>(CANLibParameterGroupNumber::GroundBasedSpeedAndDistance),
